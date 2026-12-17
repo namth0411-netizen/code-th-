@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from backend.database import init_db
 
 from backend.routers import movies
+from backend.routers import users
 
 @asynccontextmanager
 async def lifespan(app):
@@ -21,3 +22,4 @@ app.add_middleware(
     allow_headers=["Content-Type"],
 )
 app.include_router(movies.router)
+app.include_router(users.router)
