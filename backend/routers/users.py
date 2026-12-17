@@ -26,3 +26,13 @@ def create_user(body: NewUser = NewUser()):
 def list_users():
     with connection() as db:
         return [dict(row) for row in db.execute("SELECT user_id FROM users ORDER BY user_id")]
+
+
+@router.get("/users/{id}/ratings")
+def history(id: Id):
+    with connection() as db:
+        require_user(db, id)
+        return [dict(row) for row in db.execute("""
+            SELECT movie_id,title,rating,rated_at FROM ratings JOIN movies USING(movie_id)
+            WHERE user_id=? ORDER BY rated_at DESC, movie_id
+        """, (id,))]
