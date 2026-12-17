@@ -8,6 +8,8 @@ from backend.routers import Id
 from backend.routers.movies import find_movie
 from backend.routers.users import require_user
 
+from backend.services.ai import update_rating
+
 router = APIRouter()
 
 
@@ -28,4 +30,5 @@ def rate(body: Rating):
             ON CONFLICT(user_id,movie_id) DO UPDATE SET
             rating=excluded.rating, rated_at=excluded.rated_at, source='web'
         """, (body.user_id, body.movie_id, body.rating, int(time.time())))
+    update_rating(body.user_id, body.movie_id, body.rating)
     return body

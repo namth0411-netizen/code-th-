@@ -46,3 +46,12 @@ def recommend(db, user_id, model, seen):
         return model, fn(user_id, top_k=10)
     except Exception as exc:
         raise HTTPException(503, "Recommendation engine unavailable") from exc
+
+
+def update_rating(user_id, movie_id, rating):
+    try:
+        service = optional_module("recommender_service")
+        if service is not None:
+            service.update_rating(user_id, movie_id, rating)
+    except Exception:
+        log.exception("Live retrain failed for user %s after saving rating", user_id)
