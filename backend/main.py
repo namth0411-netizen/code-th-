@@ -7,6 +7,7 @@ from backend.database import init_db
 
 from backend.routers import movies
 from backend.routers import users
+from backend.routers import ratings
 
 @asynccontextmanager
 async def lifespan(app):
@@ -23,3 +24,4 @@ app.add_middleware(
 )
 app.include_router(movies.router)
 app.include_router(users.router)
+app.include_router(ratings.router)
