@@ -1,110 +1,29 @@
-# Architecture
+# Đề tài 48 · Website gợi ý phim
 
-```bash
-    ├── migrations
-    ├── scripts
-    │   └── run_postgres.sh
-    ├── src
-    │   ├── api
-    │   │   ├── controllers
-    │   │   │   └── ...  # controllers for the api
-    │   │   ├── schemas
-    │   │   │   └── ...  # Marshmallow schemas
-    │   │   ├── middleware.py
-    │   │   ├── responses.py
-    │   │   └── requests.py
-    │   ├── infrastructure
-    │   │   ├── services
-    │   │   │   └── ...  # Services that use third party libraries or services (e.g. email service)
-    │   │   ├── databases
-    │   │   │   └── ...  # Database adapaters and initialization
-    │   │   ├── repositories
-    │   │   │   └── ...  # Repositories for interacting with the databases
-    │   │   └── models
-    │   │   │   └── ...  # Database models
-    │   ├── domain
-    │   │   ├── constants.py
-    │   │   ├── exceptions.py
-    │   │   ├── models
-    │   │   │   └── ...  # Business logic models
-    │   ├── services
-    │   │    └── ...  # Services for interacting with the domain (business logic)
-    │   ├── app.py
-    │   ├── config.py
-    │   ├── cors.py
-    │   ├── create_app.py
-    │   ├── dependency_container.py
-    │   ├── error_handler.py
-    │   └── logging.py
+## Chạy backend TV3
+
+Dùng Python 3.11, chạy từ thư mục gốc trong PowerShell.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python -m uvicorn backend.main:app --reload
 ```
 
-## Domain Layer
+Mở [Swagger UI](http://127.0.0.1:8000/docs). React/Vite có thể gọi API từ localhost hoặc 127.0.0.1 cổng 5173. Trên macOS/Linux dùng python3 và .venv/bin/python.
 
-## Services Layer
+## Nạp phim trước khi tạo người dùng
 
-## Infrastructure Layer
+Giải nén [MovieLens 100K của GroupLens](https://files.grouplens.org/datasets/movielens/ml-100k.zip) vào data/ml-100k hoặc dùng bản TV1 giữ nguyên định dạng u.item (Latin-1) và u.data. Chạy lệnh sau trước khi tạo hồ sơ để tránh trùng mã 1–943.
 
-## Download source code (CMD)
-    git clone https://github.com/ChienNguyensrdn/Flask-CleanArchitecture.git
-## Kiểm tra đã cài python đã cài đặt trên máy chưa
-    python --version
-## Run app
+```powershell
+.\.venv\Scripts\python -m backend.database.load data/ml-100k
+```
 
- - Bước 1: Tạo môi trường ảo co Python (phiên bản 3.x)
-     ## Windows:
-     		py -m venv .venv
-     ## Unix/MacOS:
-     		python3 -m venv .venv
-   - Bước 2: Kích hoạt môi trường:
-     ## Windows:
-     		.venv\Scripts\activate.ps1
-     ### Nếu xảy ra lỗi active .venv trên winos run powshell -->Administrator
-         Set-ExecutionPolicy RemoteSigned -Force
-     ## Unix/MacOS:
-     		source .venv/bin/activate
-     
-   - Bước 3: Cài đặt các thư viện cần thiết
-     ## Install:
-     		pip install -r requirements.txt
-   - Bước 4: Chạy mã xử lý dữ liệu
-     ## Run:
-    		python app.py
+Nếu có data/movie_posters.csv của TV2 với hai cột movie_id,poster_url, lệnh trên tự nạp ảnh từ TMDB. Có thể chỉ định đường dẫn bằng --posters. Không đưa khóa TMDB hoặc dữ liệu MovieLens lên Git.
 
+SQLite mặc định ở backend/database/db.sqlite3. Đặt biến MOVIE_DB cho cả lệnh nạp và máy chủ để dùng file khác. Khi chưa nạp, danh sách phim rỗng. Nạp lại giữ điểm web. File default.db và README Flask ở commit 926e993 thuộc mẫu cũ.
 
-     Truy câp http://localhost:9999/docs
+Khi thiếu ai_engine, backend dùng xếp hạng phổ biến cục bộ. Chế độ này cho phép thử giao diện và loại phim đã chấm, chưa thể hiện cá nhân hóa của CF, SVD hoặc Content-Based.
 
-
-
-## Create file .env in folder /src/.env
-    
-    # Flask settings
-    FLASK_ENV=development
-    SECRET_KEY=your_secret_key
-    
-    # SQL Server settings
-    DB_USER=sa
-    DB_PASSWORD=Aa@123456
-    DB_HOST=127.0.0.1
-    DB_PORT=1433
-    DB_NAME=FlaskApiDB
-    
-    
-    DATABASE_URI = "mssql+pymssql://sa:Aa%40123456@127.0.0.1:1433/FlaskApiDB"
-
-## pull image MS SQL server 
-    
-    ```bash
-    docker pull mcr.microsoft.com/mssql/server:2025-latest
-    ```
-## Install MS SQL server in docker 
-    ```bash
-    docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=Aa123456" -p 1433:1433 --name sql1 --hostname sql1 -d  mcr.microsoft.com/mssql/server:2025-latest
-    ```
-## Test connect SQL server 
-
-## ORM Flask (from sqlalchemy.orm )
-Object Relational Mapping
-
-Ánh xạ 1 class (OOP)  model src/infrastructure/models --> Table in database 
-Ánh xạ các mối quan hệ (Relational) -- Khoá ngoại CSDL 
-(n-n): many to many 
+[JSON cho TV4](backend/API.md) · [Cơ sở dữ liệu](backend/schema.md) · [Luồng AI](backend/architecture.md) · [Báo cáo 2.5](backend/TV3-2.5.docx)
