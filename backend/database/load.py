@@ -30,10 +30,21 @@ def import_data(db, folder):
             """, (user, movie, rating, timestamp))
 
 
+def load_posters(db, path):
+    with path.open(encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            db.execute("UPDATE movies SET poster_url=? WHERE movie_id=?",
+                       (row["poster_url"].strip() or None, int(row["movie_id"])))
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("folder", type=Path)
+    parser.add_argument("--posters", type=Path)
     args = parser.parse_args()
     init_db()
     with connection() as db:
         import_data(db, args.folder)
+        posters = args.posters or Path("data/movie_posters.csv")
+        if args.posters or posters.exists():
+            load_posters(db, posters)
