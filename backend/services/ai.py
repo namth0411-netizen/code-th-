@@ -52,6 +52,13 @@ def update_rating(user_id, movie_id, rating):
     try:
         service = optional_module("recommender_service")
         if service is not None:
-            service.update_rating(user_id, movie_id, rating)
+            if hasattr(service, "update_rating"):
+                service.update_rating(user_id, movie_id, rating)
+            elif hasattr(service, "update_user"):
+                service.update_user(user_id, movie_id, rating)
+            return
+        svd = optional_module("svd_model")
+        if svd is not None and hasattr(svd, "update_user"):
+            svd.update_user(user_id, movie_id, rating)
     except Exception:
         log.exception("Live retrain failed for user %s after saving rating", user_id)
