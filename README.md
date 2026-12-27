@@ -1,110 +1,44 @@
-# Architecture
+# Đề tài 48 · Website gợi ý phim
 
-```bash
-    ├── migrations
-    ├── scripts
-    │   └── run_postgres.sh
-    ├── src
-    │   ├── api
-    │   │   ├── controllers
-    │   │   │   └── ...  # controllers for the api
-    │   │   ├── schemas
-    │   │   │   └── ...  # Marshmallow schemas
-    │   │   ├── middleware.py
-    │   │   ├── responses.py
-    │   │   └── requests.py
-    │   ├── infrastructure
-    │   │   ├── services
-    │   │   │   └── ...  # Services that use third party libraries or services (e.g. email service)
-    │   │   ├── databases
-    │   │   │   └── ...  # Database adapaters and initialization
-    │   │   ├── repositories
-    │   │   │   └── ...  # Repositories for interacting with the databases
-    │   │   └── models
-    │   │   │   └── ...  # Database models
-    │   ├── domain
-    │   │   ├── constants.py
-    │   │   ├── exceptions.py
-    │   │   ├── models
-    │   │   │   └── ...  # Business logic models
-    │   ├── services
-    │   │    └── ...  # Services for interacting with the domain (business logic)
-    │   ├── app.py
-    │   ├── config.py
-    │   ├── cors.py
-    │   ├── create_app.py
-    │   ├── dependency_container.py
-    │   ├── error_handler.py
-    │   └── logging.py
+## Chạy backend TV3
+
+Dùng Python 3.11, chạy từ thư mục gốc trong PowerShell.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r backend/requirements.txt
+.\.venv\Scripts\python -m uvicorn backend.main:app --reload
 ```
 
-## Domain Layer
+Mở [Swagger UI](http://127.0.0.1:8000/docs). React/Vite có thể gọi API từ localhost hoặc 127.0.0.1 cổng 5173. Trên macOS/Linux dùng `python3` và `.venv/bin/python`.
 
-## Services Layer
+Nếu NumPy/OpenBLAS chạy chậm hoặc treo trên Windows khi tinh chỉnh SVD, đặt `$env:OPENBLAS_NUM_THREADS="1"` trước khi chạy.
 
-## Infrastructure Layer
+## Nạp phim trước khi tạo người dùng
 
-## Download source code (CMD)
-    git clone https://github.com/ChienNguyensrdn/Flask-CleanArchitecture.git
-## Kiểm tra đã cài python đã cài đặt trên máy chưa
-    python --version
-## Run app
+Giải nén [MovieLens 100K của GroupLens](https://files.grouplens.org/datasets/movielens/ml-100k.zip) vào `data/raw/ml-100k` (hoặc `data/ml-100k`), giữ nguyên định dạng `u.item` (Latin-1) và `u.data`. Chạy lệnh sau trước khi tạo hồ sơ để tránh trùng mã 1–943.
 
- - Bước 1: Tạo môi trường ảo co Python (phiên bản 3.x)
-     ## Windows:
-     		py -m venv .venv
-     ## Unix/MacOS:
-     		python3 -m venv .venv
-   - Bước 2: Kích hoạt môi trường:
-     ## Windows:
-     		.venv\Scripts\activate.ps1
-     ### Nếu xảy ra lỗi active .venv trên winos run powshell -->Administrator
-         Set-ExecutionPolicy RemoteSigned -Force
-     ## Unix/MacOS:
-     		source .venv/bin/activate
-     
-   - Bước 3: Cài đặt các thư viện cần thiết
-     ## Install:
-     		pip install -r requirements.txt
-   - Bước 4: Chạy mã xử lý dữ liệu
-     ## Run:
-    		python app.py
+```powershell
+.\.venv\Scripts\python -m backend.database.load data/raw/ml-100k
+```
 
+Nếu có `data/movie_posters.csv` của TV2 với các cột `movie_id,poster_url`, lệnh trên tự nạp ảnh từ TMDB. Có thể chỉ định đường dẫn bằng `--posters`. Không đưa khóa TMDB hoặc dữ liệu MovieLens lên Git.
 
-     Truy câp http://localhost:9999/docs
+SQLite mặc định ở `backend/database/db.sqlite3`. Đặt biến `MOVIE_DB` cho cả lệnh nạp và máy chủ để dùng file khác. Khi chưa nạp, danh sách phim rỗng. Nạp lại giữ điểm web. File `default.db` ở commit `926e993` thuộc mẫu cũ.
 
+## Mô hình SVD (TV3) và Live Retrain
 
+Module [ai_engine/svd_model.py](ai_engine/svd_model.py) cài đặt Matrix Factorization bằng Truncated SVD trên ma trận đã trừ trung bình từng user, khóa `DEFAULT_N_FACTORS = 10` dựa trên kiểm định MovieLens 100K (lọc phim dưới 5 rating, chia 80/20 theo từng user, `seed=42`).
 
-## Create file .env in folder /src/.env
-    
-    # Flask settings
-    FLASK_ENV=development
-    SECRET_KEY=your_secret_key
-    
-    # SQL Server settings
-    DB_USER=sa
-    DB_PASSWORD=Aa@123456
-    DB_HOST=127.0.0.1
-    DB_PORT=1433
-    DB_NAME=FlaskApiDB
-    
-    
-    DATABASE_URI = "mssql+pymssql://sa:Aa%40123456@127.0.0.1:1433/FlaskApiDB"
+Chạy lại thực nghiệm chọn số nhân tố ẩn `f ∈ {5, 10, 20, 30, 50}`:
 
-## pull image MS SQL server 
-    
-    ```bash
-    docker pull mcr.microsoft.com/mssql/server:2025-latest
-    ```
-## Install MS SQL server in docker 
-    ```bash
-    docker run -e "ACCEPT_EULA=Y" -e "MSSQL_SA_PASSWORD=Aa123456" -p 1433:1433 --name sql1 --hostname sql1 -d  mcr.microsoft.com/mssql/server:2025-latest
-    ```
-## Test connect SQL server 
+```powershell
+$env:OMP_NUM_THREADS="1"; $env:OPENBLAS_NUM_THREADS="1"
+.\.venv\Scripts\python -m ai_engine.svd_model
+```
 
-## ORM Flask (from sqlalchemy.orm )
-Object Relational Mapping
+Có thể truyền `--data-dir data/raw/ml-100k` để đọc trực tiếp từ `u.data` thay vì SQLite.
 
-Ánh xạ 1 class (OOP)  model src/infrastructure/models --> Table in database 
-Ánh xạ các mối quan hệ (Relational) -- Khoá ngoại CSDL 
-(n-n): many to many 
+Khi gọi `GET /recommendations/{user_id}?model=svd`, backend chạy trực tiếp `ai_engine.svd_model.recommend_svd`. Khi người dùng chấm điểm qua `POST /ratings`, backend ưu tiên gọi `ai_engine.recommender_service.update_rating` của TV1 (nếu có); khi chưa có service của TV1, backend gọi trực tiếp `ai_engine.svd_model.update_user` để cập nhật nhanh vector nhân tố ẩn của user (fold-in) trong bộ nhớ. Với `cf` hoặc `content` khi thiếu module tương ứng của TV1/TV4, backend dùng xếp hạng phổ biến cục bộ để demo giao diện.
+
+[JSON cho TV4](backend/API.md) · [Cơ sở dữ liệu](backend/schema.md) · [Luồng AI](backend/architecture.md) · [Kiểm tra & Thực nghiệm SVD](backend/verification.md) · [Slide Marp](backend/slides.md) · [Báo cáo 2.5 & SVD](backend/TV3-2.5.docx)
